@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Todo App</title>
+<style>
+  body { margin: 0; font-family: sans-serif; background: linear-gradient(to bottom right, #0B0B45, #151537); color: white; display: flex; flex-direction: column; align-items: center; padding: 2rem; }
+  .card { background: rgba(255,255,255,0.9); border-radius: 1rem; max-width: 800px; width: 100%; padding: 1.5rem; color: #000; }
+  input, button { padding: 0.5rem; border-radius: 0.5rem; border: 1px solid #ccc; }
+  button { cursor: pointer; }
+  .task { display: flex; justify-content: space-between; align-items: center; background: white; padding: 0.5rem; margin-top: 0.5rem; border-radius: 0.5rem; }
+  .completed { text-decoration: line-through; color: gray; }
+  .task-info { display: flex; flex-direction: column; max-width: 70%; }
+  .task-buttons { display: flex; gap: 0.5rem; }
+  .icon-btn { background: none; border: none; cursor: pointer; }
+  .task-date { font-size: 0.8rem; color: gray; display: flex; align-items: center; gap: 0.25rem; }
+</style>
+</head>
+<body>
+<h1>🌟 My To-Do App</h1>
+<div class="card">
+  <form id="taskForm" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+    <input type="text" id="newTask" placeholder="Add a new task..." style="flex-grow:1;">
+    <input type="date" id="date">
+    <input type="time" id="time">
+    <button type="submit">➕</button>
+  </form>
+  <div style="margin-top:1rem; display:flex; justify-content:space-between;">
+    <p>Organize tasks — add date & time, edit, complete or delete.</p>
+    <button id="loadDemo">Load demo</button>
+  </div>
+  <div id="tasksContainer" style="margin-top:1rem;"></div>
+</div>
+
+<script>
+let tasks = [];
+let editingId = null;
+
+function renderTasks() {
+  const container = document.getElementById('tasksContainer');
+  container.innerHTML = '';
+  if(tasks.length === 0) {
+    container.innerHTML = '<div style="padding:1rem; background: rgba(0,0,0,0.1); border-radius:0.5rem; text-align:center;">No tasks yet — add one above or click <strong>Load demo</strong>.</div>';
+    return;
+  }
+  tasks.forEach(task => {
+    const div = document.createElement('div');
+    div.className = 'task';
+    
+    const infoDiv = document.createElement('div');
+    infoDiv.className = 'task-info';
+    
+    const textSpan = document.createElement('span');
+    textSpan.textContent = task.text;
+    if(task.completed) textSpan.className = 'completed';
+    
+    if(editingId === task.id) {
+      const editInput = document.createElement('input');
+      editInput.value = task.text;
+      editInput.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter') saveEdit(task.id, editInput.value);
+      });
+      editInput.addEventListener('blur', () => saveEdit(task.id, editInput.value));
+      infoDiv.appendChild(editInput);
+    } else {
+      infoDiv.appendChild(textSpan);
+    }
+
+    if(task.date || task.time) {
+      const dateSpan = document.createElement('span');
+      dateSpan.className = 'task-date';
+      dateSpan.textContent = task.date + ' ' + task.time;
+      infoDiv.appendChild(dateSpan);
+    }
+
+    const btnDiv = document.createElement('div');
+    btnDiv.className = 'task-buttons';
+
+    const completeBtn = document.createElement('button');
+    completeBtn.className = 'icon-btn';
+    completeBtn.textContent = '✔️';
+    completeBtn.addEventListener('click', () => toggleComplete(task.id));
+    btnDiv.appendChild(completeBtn);
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'icon-btn';
+    editBtn.textContent = '✏️';
+    editBtn.addEventListener('click', () => { editingId = task.id; renderTasks(); });
+    btnDiv.appendChild(editBtn);
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'icon-btn';
+    deleteBtn.textContent = '🗑️';
+    deleteBtn.addEventListener('click', () => deleteTask(task.id));
+    btnDiv.appendChild(deleteBtn);
+
+    div.appendChild(infoDiv);
+    div.appendChild(btnDiv);
+    container.appendChild(div);
+  });
+}
+
+function addTask(text, date, time) {
+  if(!text.trim()) return;
+  tasks.push({ id: Date.now(), text: text.trim(), completed: false, date, time });
+  renderTasks();
+}
+
+function toggleComplete(id) {
+  tasks = tasks.map(t => t.id === id ? {...t, completed: !t.completed} : t);
+  renderTasks();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  renderTasks();
+}
+
+function saveEdit(id, text) {
+  if(!text.trim()) { editingId = null; renderTasks(); return; }
+  tasks = tasks.map(t => t.id === id ? {...t, text:text.trim()} : t);
+  editingId = null;
+  renderTasks();
+}
+
+document.getElementById('taskForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const newTask = document.getElementById('newTask').value;
+  const date = document.getElementById('date').value;
+  const time = document.getElementById('time').value;
+  addTask(newTask, date, time);
+  document.getElementById('newTask').value = '';
+  document.getElementById('date').value = '';
+  document.getElementById('time').value = '';
+});
+
+document.getElementById('loadDemo').addEventListener('click', () => {
+  tasks = [
+    { id: Date.now()+1, text: 'Buy groceries', completed: false, date:'', time:'' },
+    { id: Date.now()+2, text: 'Call Mom', completed: false, date:'2025-09-01', time:'18:00' },
+    { id: Date.now()+3, text: 'Finish report', completed: true, date:'2025-09-02', time:'09:00' }
+  ];
+  renderTasks();
+});
+
+renderTasks();
+</script>
+</body>
+</html>
